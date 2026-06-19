@@ -90,14 +90,14 @@ class VisualEffect:
         elif ImageDirection.RIGHT in self.direction:
             self.rect.right = self.source.rect.right - self.offset[0]
         else:
-            self.rect.centerx = self.source.rect.centerx
+            self.rect.centerx = self.source.rect.centerx + self.offset[0]
 
         if ImageDirection.BOTTOM in self.direction:
             self.rect.bottom = self.source.rect.bottom - self.offset[1]
         elif ImageDirection.TOP in self.direction:
             self.rect.top = self.source.rect.top + self.offset[1]
         else:
-            self.rect.centery = self.source.rect.centery
+            self.rect.centery = self.source.rect.centery + self.offset[1]
 
     # @purpose:
     # blit the VisualEffect's image to the screen
