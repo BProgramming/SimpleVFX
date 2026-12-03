@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pygame
 from enum import Enum
 from os import listdir

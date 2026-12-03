@@ -1,6 +1,7 @@
+# Run with: python -m SimpleVFX.example
 import pygame
 import SimpleVFX as sVFX
-from os.path import join
+from os.path import dirname, join
 
 pygame.init()
 WIDTH, HEIGHT = 500, 300
@@ -15,7 +16,7 @@ class example_obj:
 def main(win):
     clock = pygame.time.Clock()
 
-    manager = sVFX.VisualEffectsManager(join("example"), generate_mirrors=False, default_time=5000.0)
+    manager = sVFX.VisualEffectsManager(join(dirname(__file__), "example"), generate_mirrors=False, default_time=5000.0)
     src = example_obj()
 
     alive_time = 0
