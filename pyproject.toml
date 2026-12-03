@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "simplevfx"
+dynamic = ["version"]
+description = "A simple way to spawn image-based visual effects in PyGame."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["pygame", "vfx", "visual effects", "game development", "sprites"]
+authors = [
+  { name = "Brent Pollard", email = "brentjpollard@gmail.com" },
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Topic :: Games/Entertainment",
+  "Topic :: Software Development :: Libraries :: pygame",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: Implementation :: CPython",
+]
+# pygame is deliberately not a hard dependency: pygame-ce installs the same `pygame` module, and listing pygame here
+# would pull the original in alongside it. Install whichever one your game uses.
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7", "pygame>=2.1"]
+
+[project.urls]
+Documentation = "https://github.com/BProgramming/SimpleVFX#readme"
+Issues = "https://github.com/BProgramming/SimpleVFX/issues"
+Source = "https://github.com/BProgramming/SimpleVFX"
+
+[tool.hatch.version]
+path = "src/SimpleVFX/__about__.py"
+
+# The import package is SimpleVFX (mixed case) while the project name is simplevfx. Hatch's default lookup only finds
+# src/simplevfx, which happens to work on case-insensitive filesystems (Windows, macOS) but not on Linux.
+[tool.hatch.build.targets.wheel]
+packages = ["src/SimpleVFX"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/SimpleVFX", "tests", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
