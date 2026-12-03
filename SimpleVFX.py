@@ -119,6 +119,104 @@ class VisualEffect:
         screen.blit(self.image, (self.rect.x - screen_offset[0], self.rect.y - screen_offset[1]))
 
 
+# This class draws a trail of fading copies ("afterimages") of an image along a straight line, e.g. behind a dashing character.
+# Unlike VisualEffect it takes the image directly rather than a name from the VisualEffectsManager, so a game can pass in the
+# exact sprite frame its object is showing (already flipped, scaled, or recoloured) and the ghosts will match it.
+# Spawn it with VisualEffectsManager.spawn like any other effect; its copies fade out evenly over the time it is spawned for.
+class AfterimageEffect:
+    # @purpose:
+    # instantiate the AfterimageEffect class
+    # @scope:
+    # private
+    # @params:
+    # image: the pygame surface to copy (it is copied once, so later changes to the source surface don't affect the trail)
+    # start: a tuple of 2 floats, the X (index 0) and Y (index 1) top-left position of the first (oldest, faintest) copy
+    # end: a tuple of 2 floats, the X (index 0) and Y (index 1) top-left position the trail leads to; no copy is drawn here,
+    #           because this is normally where the source object itself now stands
+    # count (optional): an int, the number of copies, spaced evenly from start towards end
+    # min_alpha (optional): a float, the alpha opacity the copies rise from: the oldest copy sits one step above it
+    # max_alpha (optional): a float, the alpha opacity of the newest copy, nearest the end point
+    # fade (optional): a boolean, specify whether the copies fade out evenly over the effect's alive time
+    # @returns:
+    # none
+    # @exceptions:
+    # ValueError, raised if count is less than 1
+    def __init__(self, image: pygame.Surface, start: tuple[float, float], end: tuple[float, float], count: int=6,
+                 min_alpha: float=50, max_alpha: float=180, fade: bool=True) -> None:
+        if count < 1:
+            raise ValueError("AfterimageEffect needs a count of at least 1.")
+        self.image: pygame.Surface = image.copy()
+        self.positions: list[tuple[int, int]] = [(round(start[0] + (end[0] - start[0]) * k / count),
+                                                  round(start[1] + (end[1] - start[1]) * k / count)) for k in range(count)]
+        self.alphas: list[float] = [min_alpha + (max_alpha - min_alpha) * (k + 1) / count for k in range(count)]
+        self.fade: bool = fade
+        self.lifetime: float | None = None
+        self.age: float = 0.0
+
+    # @purpose:
+    # record how long the effect will be alive, so it can fade over that time (called by VisualEffectsManager.spawn)
+    # @scope:
+    # public
+    # @params:
+    # time: a float, the time in which the effect will be kept alive
+    # @returns:
+    # none
+    # @exceptions:
+    # none
+    def on_spawn(self, time: float) -> None:
+        self.lifetime = time
+        self.age = 0.0
+
+    # @purpose:
+    # advance the effect's age (called by VisualEffectsManager.manage)
+    # @scope:
+    # public
+    # @params:
+    # dtime: a float, the amount of time that has passed in your game loop since the last update
+    # @returns:
+    # none
+    # @exceptions:
+    # none
+    def update(self, dtime: float) -> None:
+        self.age += dtime
+
+    # @purpose:
+    # the fraction of each copy's alpha still showing: 1.0 when spawned, falling evenly to 0.0 at the end of its alive time
+    # @scope:
+    # public
+    # @params:
+    # none, runs off instantiated values
+    # @returns:
+    # a float between 0.0 and 1.0
+    # @exceptions:
+    # none
+    @property
+    def opacity(self) -> float:
+        if not self.fade or not self.lifetime:
+            return 1.0
+        return max(0.0, min(1.0, 1.0 - self.age / self.lifetime))
+
+    # @purpose:
+    # blit every copy to the screen, oldest first so newer copies sit on top
+    # @scope:
+    # public
+    # @params:
+    # screen: the pygame surface on which to blit the images
+    # screen_offset (optional): a tuple of 2 floats, the X (index 0) and Y (index 1) offsets at which the images should be drawn on the screen
+    #           (see VisualEffect.draw)
+    # @returns:
+    # none
+    # @exceptions:
+    # none
+    def draw(self, screen: pygame.Surface, screen_offset: tuple[float, float]=(0.0, 0.0)) -> None:
+        opacity = self.opacity
+        if opacity <= 0.0:
+            return
+        for position, alpha in zip(self.positions, self.alphas):
+            self.image.set_alpha(int(alpha * opacity))
+            screen.blit(self.image, (position[0] - screen_offset[0], position[1] - screen_offset[1]))
+
+
 # This class handles loading all VisualEffect images into a single place, rather than loading separately for each generated effect,
 # to optimize memory usage and performance.
 class VisualEffectsManager:
@@ -141,7 +239,7 @@ class VisualEffectsManager:
             self.image_master: dict[str, dict[str, pygame.Surface]] | None = VisualEffectsManager.__generate_mirrors__(VisualEffectsManager.__load_images__(path, ext))
         else:
             self.image_master: dict[str, pygame.Surface] | None = VisualEffectsManager.__load_images__(path, ext)
-        self.active_effects: dict[VisualEffect, float] = {}
+        self.active_effects: dict[VisualEffect | AfterimageEffect, float] = {}
         self.default_time: float | None = default_time
 
     # @purpose:
@@ -200,19 +298,21 @@ class VisualEffectsManager:
     # @scope:
     # public
     # @params:
-    # effect: a VisualEffect to spawn (requires all the parameters in the VisualEffect __init__ function)
+    # effect: a VisualEffect or AfterimageEffect to spawn (requires all the parameters in its __init__ function)
     # time (sometimes optional): a float, the time in which the VisualEffect should be kept alive, optional if default_time was specified in __init__
     # @returns:
     # none
     # @exceptions:
     # ValueError, raised if neither time nor default time are specified and > 0.0
-    def spawn(self, effect: VisualEffect, time: float | None=None) -> None:
+    def spawn(self, effect: VisualEffect | AfterimageEffect, time: float | None=None) -> None:
         if time is None:
             if self.default_time is not None and self.default_time > 0.0:
                 time = self.default_time
             else:
                 raise ValueError("VisualEffects must have an alive time or default alive time specified and greater than 0.")
         self.active_effects[effect] = time
+        if hasattr(effect, "on_spawn"):
+            effect.on_spawn(time)
 
     # @purpose:
     # manage active VisualEffects
@@ -225,9 +325,11 @@ class VisualEffectsManager:
     # @exceptions:
     # none
     def manage(self, dtime: float):
-        to_kill: list[VisualEffect] = []
+        to_kill: list[VisualEffect | AfterimageEffect] = []
         for key, value in self.active_effects.items():
             self.active_effects[key] -= dtime
+            if hasattr(key, "update"):
+                key.update(dtime)
             if self.active_effects[key] < 0.0:
                 to_kill.append(key)
         for key in to_kill:
