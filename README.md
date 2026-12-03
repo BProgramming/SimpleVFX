@@ -52,7 +52,7 @@ python -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-The tests run headless. GitHub Actions runs them on Python 3.9 to 3.13 for every push and pull request, and checks that the built wheel installs and imports.
+The tests run headless. GitHub Actions runs them on Python 3.10 to 3.13 for every push and pull request, and checks that the built wheel installs and imports.
 
 ## Releasing
 

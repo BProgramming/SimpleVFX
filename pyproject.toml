@@ -7,7 +7,7 @@ name = "simplevfx"
 dynamic = ["version"]
 description = "A simple way to spawn image-based visual effects in PyGame."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["pygame", "vfx", "visual effects", "game development", "sprites"]
@@ -21,7 +21,6 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: pygame",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
